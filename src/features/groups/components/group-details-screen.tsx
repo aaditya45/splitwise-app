@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { AppIcon, AppText, IconButton, LoadingView, Money, Notice, PrimaryButton, ScreenFrame, SecondaryButton } from '@/components/ui';
+import { AppIcon, AppText, IconButton, IconOnlyButton, LoadingView, Money, Notice, PrimaryButton, ScreenFrame, SecondaryButton } from '@/components/ui';
 import { groupDetailsScreenStyles as styles } from '@/theme/styles/screens';
 import { Palette } from '@/theme';
 import type { Expense } from '@/features/expenses/types';
@@ -59,7 +59,7 @@ export function GroupDetailsScreen({ groupId }: { groupId: string }) {
     <ScreenFrame>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.topLine}>
-          <IconButton name="back" backgroundColor={Palette.canvas} accessibilityLabel="Go back" onPress={() => router.back()} />
+          <IconOnlyButton name="back" accessibilityLabel="Go back" onPress={() => router.back()} />
           <View style={styles.headerText}>
             <TruncatedText variant="section">{group.name}</TruncatedText>
           </View>
@@ -95,7 +95,7 @@ export function GroupDetailsScreen({ groupId }: { groupId: string }) {
                     <AppText variant="small" style={styles.expenseTitle}>{expense.description || 'Group expense'}</AppText>
                     <AppText variant="caption" color={Palette.muted}>{payerId === userId ? 'You paid' : `${expense.paidBy.name} paid`}</AppText>
                   </View>
-                  <Money amount={expense.amount} variant="small" color={payerId === userId ? Palette.ink : Palette.orangeDark} />
+                  <Money amount={expense.amount} variant="small" color={payerId === userId ? Palette.green : Palette.orangeDark} />
                   <AppIcon name="chevron" color={Palette.muted} size={18} />
                 </Pressable>
               );
