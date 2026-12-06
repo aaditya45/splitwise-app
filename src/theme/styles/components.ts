@@ -10,6 +10,7 @@ export const actionStyles = StyleSheet.create({
   pressed: { opacity: 0.78 },
   buttonText: { fontWeight: Typography.weight.semibold },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill, backgroundColor: Palette.orangeSoft },
+  iconOnlyButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });
 
 export const displayStyles = StyleSheet.create({

@@ -19,6 +19,7 @@ export default function RootLayout() {
             <Stack.Screen name="account" />
             <Stack.Screen name="settlements" />
             <Stack.Screen name="group/[groupId]" />
+            <Stack.Screen name="ai-chat" options={{ presentation: 'modal' }} />
             <Stack.Screen name="new-group" options={{ presentation: 'modal' }} />
             <Stack.Screen name="add-member" options={{ presentation: 'modal' }} />
             <Stack.Screen name="new-expense" options={{ presentation: 'modal' }} />

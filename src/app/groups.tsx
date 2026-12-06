@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon, AppText, Avatar, IconButton, LoadingView, Notice, PageHeader, PrimaryButton, ScreenFrame } from '@/components/ui';
 import { groupsScreenStyles as styles } from '@/theme/styles/screens';
@@ -8,10 +10,11 @@ import { useApp } from '@/providers/app-provider';
 
 export default function GroupsScreen() {
   const { groups, groupsError, groupsLoading, session } = useApp();
+  const insets = useSafeAreaInsets();
 
   return (
     <ScreenFrame>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 88 }]} showsVerticalScrollIndicator={false}>
         <PageHeader
           title="Your groups"
           subtitle="Pick a group to see its activity."
@@ -50,6 +53,25 @@ export default function GroupsScreen() {
           </View>
         )}
       </ScrollView>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Open AI assistant"
+        accessibilityHint="Opens a new AI chat."
+        onPress={() => router.push('/ai-chat')}
+        style={({ pressed }) => [
+          styles.floatingButton,
+          { bottom: insets.bottom + 16 },
+          pressed && styles.pressed,
+        ]}
+      >
+        <LinearGradient
+          colors={[Palette.orange, Palette.ink]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[StyleSheet.absoluteFill, styles.floatingGradient]}
+        />
+        <AppIcon name="ai" color={Palette.surface} size={26} />
+      </Pressable>
     </ScreenFrame>
   );
 }

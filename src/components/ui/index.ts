@@ -1,4 +1,4 @@
-export { PrimaryButton, SecondaryButton, IconButton } from './actions';
+export { PrimaryButton, SecondaryButton, IconButton, IconOnlyButton } from './actions';
 export { Avatar, CurrencySymbol, Money } from './display';
 export { Field } from './field';
 export { LoadingView, Notice } from './feedback';

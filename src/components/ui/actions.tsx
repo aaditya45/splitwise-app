@@ -71,3 +71,29 @@ export function IconButton({
   );
 }
 
+export function IconOnlyButton({
+  name,
+  onPress,
+  accessibilityLabel,
+  color = Palette.ink,
+  size = 18,
+}: {
+  name: IconName;
+  onPress: () => void;
+  accessibilityLabel: string;
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      hitSlop={8}
+      onPress={onPress}
+      style={({ pressed }) => [styles.iconOnlyButton, pressed && styles.pressed]}
+    >
+      <AppIcon name={name} color={color} size={size} />
+    </Pressable>
+  );
+}
+
