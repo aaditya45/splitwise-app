@@ -50,6 +50,25 @@ export default function GroupsScreen() {
           </View>
         )}
       </ScrollView>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Open AI assistant"
+        accessibilityHint="Opens a new AI chat."
+        onPress={() => router.push('/ai-chat')}
+        style={({ pressed }) => [
+          styles.floatingButton,
+          { bottom: insets.bottom + 16 },
+          pressed && styles.pressed,
+        ]}
+      >
+        <LinearGradient
+          colors={[Palette.aiPurple, Palette.aiPink, Palette.aiGreen]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[StyleSheet.absoluteFill, styles.floatingGradient]}
+        />
+        <AppIcon name="ai" color={Palette.surface} size={26} />
+      </Pressable>
     </ScreenFrame>
   );
 }

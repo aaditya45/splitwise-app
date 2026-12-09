@@ -9,6 +9,24 @@ export const Palette = {
   greenSoft: '#EAF5EE',
   red: '#B7463D',
   border: '#EEEAE6',
+  // Amber (warnings, pending states)
+  amber: '#C98A12',
+  amberSoft: '#FFF6DD',
+  // Blue (info, links)
+  blue: '#3F6FA6',
+  blueSoft: '#EAF1F9',
+  // Teal (secondary accent)
+  teal: '#2F8A8A',
+  tealSoft: '#E6F4F3',
+  // Plum (secondary accent)
+  plum: '#8A5A86',
+  plumSoft: '#F5ECF4',
+  aiBlue: '#3B82F6',
+  aiPurple: '#8B5CF6',
+  aiPink: '#EC4899',
+  aiGreen: '#22C55E',
+
+  // Warm neutrals
   surface: '#FFFFFF',
   canvas: '#FFFCFA',
   muted: '#77716C',
