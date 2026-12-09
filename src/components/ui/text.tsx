@@ -31,7 +31,9 @@ export function PageHeader({ title, subtitle, right }: { title: string; subtitle
   return (
     <View style={styles.pageHeader}>
       <View style={styles.pageHeaderText}>
-        <AppText variant="heading">{title}</AppText>
+        <AppText variant="heading" numberOfLines={1} ellipsizeMode="tail">
+          {title}
+        </AppText>
         {subtitle ? <AppText variant="small" color={Palette.muted}>{subtitle}</AppText> : null}
       </View>
       {right}

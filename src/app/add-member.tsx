@@ -37,7 +37,7 @@ function AddMemberContent() {
     try {
       await addGroupMember(session.token, Number(groupId), parsedId);
       await loadGroups();
-      router.replace({ pathname: '/group/[groupId]', params: { groupId: String(groupId) } });
+      router.back();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not add this user.');
     } finally {
@@ -66,4 +66,3 @@ function AddMemberContent() {
     </ScreenFrame>
   );
 }
-

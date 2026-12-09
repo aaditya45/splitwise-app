@@ -7,6 +7,7 @@ export interface RequestOptions {
   baseUrl?: string;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  unwrapData?: boolean;
 }
 
 export class ApiError extends Error {
@@ -22,6 +23,17 @@ export class ApiError extends Error {
   }
 }
 
+type ApiResponseErrorHandler = (status: number) => void | Promise<void>;
+
+let apiResponseErrorHandler: ApiResponseErrorHandler | undefined;
+
+export function registerApiResponseErrorHandler(handler: ApiResponseErrorHandler): () => void {
+  apiResponseErrorHandler = handler;
+  return () => {
+    if (apiResponseErrorHandler === handler) apiResponseErrorHandler = undefined;
+  };
+}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -29,7 +41,8 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const baseUrl = options.baseUrl ?? API_BASE_URL;
   if (!baseUrl) {
-    throw new Error('Set EXPO_PUBLIC_API_URL to your backend address before connecting.');
+    await apiResponseErrorHandler?.(503);
+    throw new ApiError('', undefined, 'network_error');
   }
 
   let response: Response;
@@ -47,13 +60,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     });
   } catch {
     if (options.signal?.aborted) {
-      throw new ApiError('The request timed out.', undefined, 'request_timeout');
+      await apiResponseErrorHandler?.(503);
+      throw new ApiError('', undefined, 'request_timeout');
     }
-    throw new ApiError(
-      `Could not reach ${baseUrl}. Check the API URL and that your device can access the backend.`,
-      undefined,
-      'network_error',
-    );
+    await apiResponseErrorHandler?.(503);
+    throw new ApiError('', undefined, 'network_error');
   }
 
   let payload: unknown;
@@ -90,16 +101,24 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         ? Number(retryAfter) * 1000
         : Math.max(0, Date.parse(retryAfter) - Date.now())
       : undefined;
-    throw new ApiError(
-      bodyMessage ? `${bodyMessage} (${response.status})` : `${operation} failed with HTTP ${response.status}.`,
+    const error = new ApiError(
+      response.status === 403 || response.status === 404 || response.status >= 500
+        ? ''
+        : bodyMessage
+          ? `${bodyMessage} (${response.status})`
+          : `${operation} failed with HTTP ${response.status}.`,
       response.status,
       typeof apiError?.code === 'string' ? apiError.code : undefined,
       typeof apiError?.request_id === 'string' ? apiError.request_id : undefined,
       retryAfterMs === undefined || !Number.isFinite(retryAfterMs) ? undefined : retryAfterMs,
     );
+    if (response.status === 403 || response.status === 404 || response.status >= 500) {
+      await apiResponseErrorHandler?.(response.status);
+    }
+    throw error;
   }
 
   if (response.status === 204) return undefined as T;
-  if (envelope && 'data' in envelope) return envelope.data as T;
+  if (options.unwrapData !== false && envelope && 'data' in envelope) return envelope.data as T;
   return payload as T;
 }

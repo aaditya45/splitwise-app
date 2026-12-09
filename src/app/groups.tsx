@@ -3,20 +3,42 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppIcon, AppText, Avatar, IconButton, LoadingView, Notice, PageHeader, PrimaryButton, ScreenFrame } from '@/components/ui';
+import { AppIcon, AppText, Avatar, IconButton, LoadingView, Notice, PageHeader, Pagination, PrimaryButton, ScreenFrame } from '@/components/ui';
 import { groupsScreenStyles as styles } from '@/theme/styles/screens';
 import { Palette } from '@/theme';
 import { useApp } from '@/providers/app-provider';
 
 export default function GroupsScreen() {
-  const { groups, groupsError, groupsLoading, session } = useApp();
+  const {
+    groups,
+    groupsError,
+    groupsLoading,
+    groupsPage,
+    groupsTotalPages,
+    loadGroups,
+    session,
+  } = useApp();
   const insets = useSafeAreaInsets();
+  const firstName = session?.user.name.trim().split(/\s+/)[0];
+  const totalPages = Math.max(groupsTotalPages, groups.length > 0 ? 1 : 0);
+  const hasPagination = totalPages > 0;
+
+  const changePage = async (page: number) => {
+    try {
+      await loadGroups(page);
+    } catch {
+      // loadGroups publishes failures through groupsError.
+    }
+  };
 
   return (
     <ScreenFrame>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 88 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 88 }]}
+        showsVerticalScrollIndicator={false}
+      >
         <PageHeader
-          title="Your groups"
+          title={firstName ? `Hello, ${firstName}` : 'Hello'}
           subtitle="Pick a group to see its activity."
           right={(
             <View style={styles.headerActions}>
@@ -52,6 +74,15 @@ export default function GroupsScreen() {
             <PrimaryButton title="Create a group" icon="add" onPress={() => router.push('/new-group')} />
           </View>
         )}
+        {hasPagination ? (
+          <Pagination
+            accessibilityLabel="Group pages"
+            currentPage={groupsPage + 1}
+            totalPages={totalPages}
+            disabled={groupsLoading}
+            onPageChange={(page) => void changePage(page - 1)}
+          />
+        ) : null}
       </ScrollView>
       <Pressable
         accessibilityRole="button"

@@ -284,6 +284,13 @@ export function getChatErrorMessage(error: unknown): string {
   if (!(error instanceof ChatApiError)) {
     return 'Something went wrong. Please try again.';
   }
+  if (
+    error.status === 403
+    || error.status === 404
+    || (error.status !== undefined && error.status >= 500)
+    || error.code === 'network_error'
+    || error.code === 'request_timeout'
+  ) return '';
   if (error.code === 'unauthorized' || error.status === 401) {
     return 'Your session expired. Please sign in again.';
   }
@@ -293,9 +300,6 @@ export function getChatErrorMessage(error: unknown): string {
   if (error.status === 422) return error.message.replace(/\s*\(422\)$/, '');
   if (error.status === 429 && error.code !== 'request_in_progress') {
     return 'You have reached the chat usage limit. Please wait before retrying.';
-  }
-  if (error.status === 502 || error.status === 503 || error.status === 504) {
-    return 'The assistant is temporarily unavailable. Please retry your message.';
   }
   switch (error.code) {
     case 'unauthorized':
@@ -308,10 +312,6 @@ export function getChatErrorMessage(error: unknown): string {
       return 'You have reached the chat usage limit. Please try again later.';
     case 'request_in_progress':
       return 'A reply is already being generated. Please wait before retrying.';
-    case 'network_error':
-      return 'Could not connect to the chat service. Check your connection and retry.';
-    case 'request_timeout':
-      return 'The chat service did not respond in time. Check your connection and try again.';
     case 'llm_unavailable':
     case 'llm_timeout':
       return 'The assistant is temporarily unavailable. Please retry your message.';

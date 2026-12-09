@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppIcon, AppText, IconButton, IconOnlyButton, LoadingView, Money, Notice, PrimaryButton, ScreenFrame, SecondaryButton } from '@/components/ui';
 import { groupDetailsScreenStyles as styles } from '@/theme/styles/screens';
@@ -51,9 +51,14 @@ function groupExpensesByDate(expenses: Expense[]): ExpenseDateGroup[] {
 export function GroupDetailsScreen({ groupId }: { groupId: string }) {
   const { group, expenses, loading, message, isError, toPay, toReceive, payingId, markPaid, loadGroup, userId } = useGroupDetails(groupId);
   const expenseGroups = useMemo(() => groupExpensesByDate(expenses), [expenses]);
+  const [isMemberModalVisible, setIsMemberModalVisible] = useState(false);
 
   if (loading && !group) return <ScreenFrame><LoadingView label="Loading group" /></ScreenFrame>;
   if (!group) return <ScreenFrame><View style={styles.content}><IconButton name="back" accessibilityLabel="Go back" onPress={() => router.back()} />{message ? <Notice message={message} /> : null}<SecondaryButton title="Back to groups" onPress={() => router.back()} /></View></ScreenFrame>;
+  const members = group.members ?? [];
+  const participantNames = members.map((member) => member.name.trim()).filter(Boolean);
+  const displayedParticipants = participantNames.slice(0, 2).join(', ');
+  const remainingParticipants = Math.max(0, participantNames.length - 2);
 
   return (
     <ScreenFrame>
@@ -105,6 +110,48 @@ export function GroupDetailsScreen({ groupId }: { groupId: string }) {
 
         <IconButton name="refresh" accessibilityLabel="Refresh list" onPress={() => void loadGroup(true)} />
       </ScrollView>
+      <Modal
+        visible={isMemberModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsMemberModalVisible(false)}
+      >
+        <View style={styles.memberModalBackdrop}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close group member list"
+            onPress={() => setIsMemberModalVisible(false)}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.memberModalCard}>
+            <View style={styles.memberModalHeader}>
+              <View style={styles.memberModalHeading}>
+                <AppText variant="section">Group members</AppText>
+                <AppText variant="caption" color={Palette.muted}>
+                  {members.length} {members.length === 1 ? 'member' : 'members'}
+                </AppText>
+              </View>
+              <IconOnlyButton
+                name="close"
+                accessibilityLabel="Close group member list"
+                onPress={() => setIsMemberModalVisible(false)}
+              />
+            </View>
+            <ScrollView style={styles.memberModalScroll} showsVerticalScrollIndicator={false}>
+              {members.length ? members.map((member) => (
+                <View key={member.userId} style={styles.memberModalRow}>
+                  <AppText variant="small" numberOfLines={1}>{member.name}</AppText>
+                  <AppText variant="caption" color={Palette.muted}>ID: {member.userId}</AppText>
+                </View>
+              )) : (
+                <AppText variant="small" color={Palette.muted} style={styles.memberModalEmpty}>
+                  No members found.
+                </AppText>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </ScreenFrame>
   );
 }

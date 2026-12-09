@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon, AppText, IconOnlyButton, Notice, ScreenFrame } from '@/components/ui';
@@ -32,6 +33,7 @@ import {
   type SendChatMessageResult,
 } from '@/features/chat/api';
 import { MarkdownMessage } from '@/features/chat/components/markdown-message';
+import { ChatSparkleIcon } from '@/features/chat/components/chat-sparkle-icon';
 import { getStoredValue, removeStoredValue, setStoredValue } from '@/lib/session-storage';
 import { useApp } from '@/providers/app-provider';
 import { aiChatScreenStyles as styles } from '@/theme/styles/screens';

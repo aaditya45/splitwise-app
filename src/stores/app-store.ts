@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { AUTH_STORAGE_KEY, GROUPS_STORAGE_KEY } from "@/constants/config";
 import { login as loginUser, register as registerUser } from "@/features/auth/api";
 import type { AuthResponse, AuthUser } from "@/features/auth/types";
-import { getGroupsByUserId } from "@/features/groups/api";
+import { getGroups } from "@/features/groups/api";
 import type { Group } from "@/features/groups/types";
 import {
     getStoredValue,
@@ -20,10 +20,12 @@ interface AppStore {
   loading: boolean;
   session: AppSession | null;
   groups: Group[];
+  groupsPage: number;
+  groupsTotalPages: number;
   groupsLoading: boolean;
   groupsError: string | null;
   hydrate: () => Promise<void>;
-  loadGroups: () => Promise<Group[]>;
+  loadGroups: (page?: number) => Promise<Group[]>;
   login: (email: string, password: string) => Promise<void>;
   register: (values: {
     name: string;
@@ -36,6 +38,7 @@ interface AppStore {
 }
 
 let hydration: Promise<void> | null = null;
+let groupListRequestId = 0;
 
 function toSession(response: AuthResponse): AppSession {
   return {
@@ -86,30 +89,34 @@ export const useAppStore = create<AppStore>((set, get) => ({
   loading: true,
   session: null,
   groups: [],
+  groupsPage: 0,
+  groupsTotalPages: 0,
   groupsLoading: false,
   groupsError: null,
 
-  loadGroups: async () => {
+  loadGroups: async (page = get().groupsPage) => {
     const session = get().session;
     if (!session) return [];
 
+    const requestId = ++groupListRequestId;
     set({ groupsLoading: true, groupsError: null });
     try {
-      const groups = await getGroupsByUserId(
-        session.token,
-        session.user.userId,
-      );
-      if (get().session?.token !== session.token) return [];
-      set({ groups });
+      const { data: groups, meta } = await getGroups(session.token, { page });
+      if (get().session?.token !== session.token || requestId !== groupListRequestId) {
+        return get().groups;
+      }
+      set({ groups, groupsPage: meta.page, groupsTotalPages: meta.totalPages });
       await setStoredValue(GROUPS_STORAGE_KEY, JSON.stringify(groups));
       return groups;
     } catch (cause) {
-      const message =
-        cause instanceof Error ? cause.message : "Could not load your groups.";
-      set({ groupsError: message });
+      if (requestId === groupListRequestId) {
+        const message =
+          cause instanceof Error ? cause.message : "Could not load your groups.";
+        set({ groupsError: message });
+      }
       throw cause;
     } finally {
-      if (get().session?.token === session.token) {
+      if (get().session?.token === session.token && requestId === groupListRequestId) {
         set({ groupsLoading: false });
       }
     }
@@ -124,7 +131,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
           getStoredValue(GROUPS_STORAGE_KEY),
         ]);
         const session = parseSession(storedSession);
-        set({ session, groups: parseGroups(storedGroups) });
+        set({
+          session,
+          groups: parseGroups(storedGroups),
+          groupsPage: 0,
+          groupsTotalPages: 0,
+        });
         if (session)
           await get()
             .loadGroups()
@@ -142,7 +154,13 @@ export const useAppStore = create<AppStore>((set, get) => ({
     const response = await loginUser({ email, password });
     const session = toSession(response);
     await setStoredValue(AUTH_STORAGE_KEY, JSON.stringify(session));
-    set({ session, groups: [], groupsError: null });
+    set({
+      session,
+      groups: [],
+      groupsPage: 0,
+      groupsTotalPages: 0,
+      groupsError: null,
+    });
     void get()
       .loadGroups()
       .catch(() => []);
@@ -152,7 +170,13 @@ export const useAppStore = create<AppStore>((set, get) => ({
     const response = await registerUser(values);
     const session = toSession(response);
     await setStoredValue(AUTH_STORAGE_KEY, JSON.stringify(session));
-    set({ session, groups: [], groupsError: null });
+    set({
+      session,
+      groups: [],
+      groupsPage: 0,
+      groupsTotalPages: 0,
+      groupsError: null,
+    });
     void get()
       .loadGroups()
       .catch(() => []);
@@ -166,6 +190,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set({
       session: null,
       groups: [],
+      groupsPage: 0,
+      groupsTotalPages: 0,
       groupsLoading: false,
       groupsError: null,
     });
