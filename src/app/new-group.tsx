@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { ProtectedScreen } from '@/features/auth/components/protected-screen';
-import { AppText, Field, IconButton, Notice, PrimaryButton, ScreenFrame } from '@/components/ui';
+import { AppText, Field, IconOnlyButton, Notice, PrimaryButton, ScreenFrame } from '@/components/ui';
 import { newGroupScreenStyles as styles } from '@/theme/styles/screens';
 import { Palette } from '@/theme';
 import { createGroup } from '@/features/groups/api';
@@ -21,7 +21,7 @@ function NewGroupContent() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function createGroup() {
+  async function createGroupFunc() {
     if (!name.trim() || !session) {
       setError('Add a name for your group.');
       return;
@@ -46,7 +46,7 @@ function NewGroupContent() {
   return (
     <ScreenFrame>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}><IconButton name="close" accessibilityLabel="Close" onPress={() => router.back()} /><AppText variant="section">New group</AppText><View style={styles.spacer} /></View>
+        <View style={styles.header}><IconOnlyButton name="close" accessibilityLabel="Close" onPress={() => router.back()} /><AppText variant="section">New group</AppText><View style={styles.spacer} /></View>
         <AppText variant="heading">What are you planning?</AppText>
         <AppText variant="small" color={Palette.muted}>Give your group a name. You can add people next.</AppText>
         <View style={styles.form}>
@@ -54,7 +54,7 @@ function NewGroupContent() {
           <Field label="Description (optional)" value={description} onChangeText={setDescription} placeholder="What's this group for?" multiline maxLength={240} />
           <Field label="Group image URL (optional)" value={groupImage} onChangeText={setGroupImage} placeholder="https://..." autoCapitalize="none" keyboardType="url" />
           {error ? <Notice message={error} /> : null}
-          <PrimaryButton title="Create group" onPress={createGroup} loading={busy} />
+          <PrimaryButton title="Create group" onPress={createGroupFunc} loading={busy} />
         </View>
       </ScrollView>
     </ScreenFrame>

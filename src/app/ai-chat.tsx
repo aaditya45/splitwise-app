@@ -109,7 +109,7 @@ export default function AiChatScreen() {
   const accountIdRef = useRef<number | null>(null);
   const pendingMessageRef = useRef<PendingChatMessage | null>(null);
   const loadingMoreRef = useRef(false);
-  const topLoadArmedRef = useRef(false);
+  const topLoadArmedRef = useRef(true);
   const scrollToLatestRef = useRef(false);
   const [chatId, setChatId] = useState<string | null>(null);
   const [chatOwnerId, setChatOwnerId] = useState<number | null>(null);
@@ -138,29 +138,12 @@ export default function AiChatScreen() {
   const retryWaitSeconds = retryWaitUntil
     ? Math.max(0, Math.ceil((retryWaitUntil - now) / 1000))
     : 0;
-  const newestMessageId = visibleMessages[visibleMessages.length - 1]?.id;
-
-  const scheduleScrollToLatest = useCallback(() => {
-    if (!scrollToLatestRef.current) return;
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if (!scrollToLatestRef.current || !messagesRef.current) return;
-        messagesRef.current.scrollToEnd({ animated: true });
-        scrollToLatestRef.current = false;
-      });
-    });
-  }, []);
 
   useEffect(() => {
     if (!retryWaitUntil) return;
     const timer = setInterval(() => setNow(currentTimeMs()), 500);
     return () => clearInterval(timer);
   }, [retryWaitUntil]);
-
-  useEffect(() => {
-    if (newestMessageId === undefined) return;
-    scheduleScrollToLatest();
-  }, [newestMessageId, scheduleScrollToLatest]);
 
   useFocusEffect(useCallback(() => {
     const initId = ++initIdRef.current;
@@ -173,7 +156,7 @@ export default function AiChatScreen() {
     sendingRef.current = false;
     pendingMessageRef.current = null;
     loadingMoreRef.current = false;
-    topLoadArmedRef.current = false;
+    topLoadArmedRef.current = true;
     scrollToLatestRef.current = false;
     setChatOwnerId(requestAccountId);
     setChatId(null);
@@ -541,10 +524,9 @@ export default function AiChatScreen() {
       >
         <View style={styles.header}>
           <IconOnlyButton name="close" accessibilityLabel="Close AI chat" onPress={() => router.back()} />
-          <ChatSparkleIcon size={38} />
           <View style={styles.headerTitle}>
             <AppText variant="section">AI assistant</AppText>
-            <AppText variant="caption" color={isConnecting ? Palette.muted : chatEnabled ? Palette.green : Palette.red}>
+            <AppText variant="caption" color={Palette.muted}>
               {isConnecting ? 'Connecting…' : chatEnabled ? 'Connected' : 'Unavailable'}
             </AppText>
           </View>
@@ -577,7 +559,7 @@ export default function AiChatScreen() {
         ) : null}
         {isConnecting ? (
           <View style={styles.connecting}>
-            <ActivityIndicator color={Palette.aiPurple} />
+            <ActivityIndicator color={Palette.orange} />
             <AppText variant="small" color={Palette.muted}>{connectionStep}</AppText>
           </View>
         ) : null}
@@ -586,7 +568,11 @@ export default function AiChatScreen() {
           ref={messagesRef}
           contentContainerStyle={styles.messages}
           keyboardShouldPersistTaps="handled"
-          onContentSizeChange={scheduleScrollToLatest}
+          onContentSizeChange={() => {
+            if (!scrollToLatestRef.current) return;
+            messagesRef.current?.scrollToEnd({ animated: true });
+            scrollToLatestRef.current = false;
+          }}
           onScroll={(event) => {
             const offset = event.nativeEvent.contentOffset.y;
             if (offset > 48) {
@@ -608,22 +594,32 @@ export default function AiChatScreen() {
               style={styles.loadMore}
             >
               {isLoadingMore
-                ? <ActivityIndicator color={Palette.aiPurple} />
-                : <AppText variant="small" color={Palette.aiPurple}>Load older messages</AppText>}
+                ? <ActivityIndicator color={Palette.orange} />
+                : <AppText variant="small" color={Palette.orangeDark}>Load older messages</AppText>}
             </Pressable>
           ) : null}
           {!isConnecting && !error && visibleChatId && visibleMessages.length === 0 ? (
             <View style={styles.emptyChat}>
-              <ChatSparkleIcon size={68} />
+              <View style={styles.botAvatar}>
+                <AppIcon name="ai" color={Palette.orangeDark} size={20} />
+              </View>
               <AppText variant="section">How can we help?</AppText>
-              <AppText variant="small" color={Palette.muted} style={styles.emptyCopy}>
+              <AppText variant="small" color={Palette.muted}>
                 Send a message to start your support conversation.
               </AppText>
             </View>
           ) : null}
-          {visibleMessages.map((message) => {
-            const bubbleContent = (
-              <>
+          {visibleMessages.map((message) => (
+            <View
+              key={message.id}
+              style={[styles.messageRow, message.role === 'user' && styles.userMessageRow]}
+            >
+              {message.role === 'assistant' ? (
+                <View style={styles.botAvatar}>
+                  <AppIcon name="ai" color={Palette.orangeDark} size={18} />
+                </View>
+              ) : null}
+              <View style={[styles.botMessage, message.role === 'user' && styles.userMessage]}>
                 {message.role === 'assistant'
                   ? <MarkdownMessage content={message.content} />
                   : (
@@ -632,22 +628,11 @@ export default function AiChatScreen() {
                     </AppText>
                   )}
                 {message.status === 'sending' ? (
-                  <View style={styles.messageStatus}>
-                    <ActivityIndicator
-                      color={message.role === 'user' ? Palette.surface : Palette.muted}
-                      size="small"
-                    />
-                    <AppText
-                      variant="caption"
-                      color={message.role === 'user' ? Palette.surface : Palette.muted}
-                    >
-                      Sending…
-                    </AppText>
-                  </View>
+                  <AppText variant="caption" color={Palette.muted}>Sending…</AppText>
                 ) : null}
                 {message.error ? (
                   <View style={styles.messageError}>
-                    <AppText variant="caption" color={message.role === 'user' ? Palette.surface : Palette.red}>{message.error}</AppText>
+                    <AppText variant="caption" color={Palette.red}>{message.error}</AppText>
                     {message.retryable ? (
                       <Pressable
                         accessibilityRole="button"
@@ -658,36 +643,28 @@ export default function AiChatScreen() {
                           clientMessageId: message.clientMessageId ?? message.id,
                         })}
                       >
-                        <AppText variant="caption" color={message.role === 'user' ? Palette.surface : Palette.aiPurple}>
+                        <AppText variant="caption" color={Palette.orangeDark}>
                           {retryWaitSeconds ? `Retry in ${retryWaitSeconds}s` : 'Retry'}
                         </AppText>
                       </Pressable>
                     ) : null}
                   </View>
                 ) : null}
-              </>
-            );
-            return (
-              <View
-                key={message.id}
-                style={[styles.messageRow, message.role === 'user' && styles.userMessageRow]}
-              >
-                {message.role === 'assistant' ? <ChatSparkleIcon size={30} /> : null}
-                {message.role === 'user' ? (
-                  <LinearGradient
-                    colors={[Palette.aiPurple, Palette.aiPink, Palette.aiGreen]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={[styles.botMessage, styles.userMessage]}
-                  >
-                    {bubbleContent}
-                  </LinearGradient>
-                ) : (
-                  <View style={styles.botMessage}>{bubbleContent}</View>
-                )}
               </View>
-            );
-          })}
+            </View>
+          ))}
+          {nextCursor ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={isLoadingMore}
+              onPress={() => void loadMoreMessages()}
+              style={styles.loadMore}
+            >
+              {isLoadingMore
+                ? <ActivityIndicator color={Palette.orange} />
+                : <AppText variant="small" color={Palette.orangeDark}>Load more messages</AppText>}
+            </Pressable>
+          ) : null}
         </ScrollView>
 
         <View style={[styles.composerArea, { paddingBottom: Math.max(insets.bottom, Spacing.two) }]}>
@@ -713,7 +690,7 @@ export default function AiChatScreen() {
               accessibilityState={{ disabled: !canSend }}
               disabled={!canSend}
               onPress={() => void submitMessage()}
-              style={[styles.sendButton, !canSend && !isSending && styles.sendButtonDisabled]}
+              style={[styles.sendButton, !canSend && styles.sendButtonDisabled]}
             >
               {isSending
                 ? <ActivityIndicator color={Palette.surface} size="small" />

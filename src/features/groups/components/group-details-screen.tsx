@@ -2,11 +2,13 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { AppIcon, AppText, IconButton, LoadingView, Money, Notice, PrimaryButton, ScreenFrame, SecondaryButton } from '@/components/ui';
+import { AppIcon, AppText, IconButton, IconOnlyButton, LoadingView, Money, Notice, PrimaryButton, ScreenFrame, SecondaryButton } from '@/components/ui';
 import { groupDetailsScreenStyles as styles } from '@/theme/styles/screens';
 import { Palette } from '@/theme';
 import type { Expense } from '@/features/expenses/types';
 import { useGroupDetails } from '@/features/groups/hooks/use-group-details';
+import { SettleUpSection } from '@/features/settlements/components/settle-up-section';
+import { TruncatedText } from '@/components/ui/text';
 
 interface ExpenseDateGroup {
   dateKey: string;
@@ -47,7 +49,7 @@ function groupExpensesByDate(expenses: Expense[]): ExpenseDateGroup[] {
 }
 
 export function GroupDetailsScreen({ groupId }: { groupId: string }) {
-  const { group, expenses, loading, message, isError, balance, balanceDirection, balanceAmount, loadGroup, userId } = useGroupDetails(groupId);
+  const { group, expenses, loading, message, isError, toPay, toReceive, payingId, markPaid, loadGroup, userId } = useGroupDetails(groupId);
   const expenseGroups = useMemo(() => groupExpensesByDate(expenses), [expenses]);
   const [isMemberModalVisible, setIsMemberModalVisible] = useState(false);
 
@@ -63,59 +65,24 @@ export function GroupDetailsScreen({ groupId }: { groupId: string }) {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.topLine}>
           <IconOnlyButton name="back" accessibilityLabel="Go back" onPress={() => router.back()} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`View members of ${group.name}`}
-            accessibilityHint="Shows all group members and their IDs."
-            onPress={() => setIsMemberModalVisible(true)}
-            style={({ pressed }) => [styles.headerText, pressed && styles.pressed]}
-          >
+          <View style={styles.headerText}>
             <TruncatedText variant="section">{group.name}</TruncatedText>
-            {displayedParticipants ? (
-              remainingParticipants > 0 ? (
-                <View style={styles.participantSummary}>
-                  <AppText variant="caption" color={Palette.muted} numberOfLines={1} ellipsizeMode="tail" style={styles.participantNames}>
-                    {displayedParticipants},
-                  </AppText>
-                  <AppText variant="caption" color={Palette.muted} numberOfLines={1} style={styles.participantMore}>
-                    {`+${remainingParticipants} more`}
-                  </AppText>
-                </View>
-              ) : (
-                <AppText variant="caption" color={Palette.muted} numberOfLines={1} ellipsizeMode="tail">
-                  {displayedParticipants}
-                </AppText>
-              )
-            ) : null}
-          </Pressable>
+          </View>
           <View style={styles.headerActions}>
             <IconButton name="addUser" accessibilityLabel="Add a user" onPress={() => router.push({ pathname: '/add-member', params: { groupId: String(group.groupId) } })} />
+            <IconButton name="add" accessibilityLabel="Add expense" backgroundColor={Palette.orange} color={Palette.canvas} onPress={() => router.push({ pathname: '/new-expense', params: { groupId: String(group.groupId) } })} />
           </View>
         </View>
 
-        {group.description ? <AppText variant="small" color={Palette.muted}>{group.description}</AppText> : null}
-        <PrimaryButton title="Add an expense" icon="add" onPress={() => router.push({ pathname: '/new-expense', params: { groupId: String(group.groupId) } })} />
+        {/* {group.description ? <View style={styles.emptyExpenses}><AppText variant="small" color={Palette.muted}>{group.description}</AppText></View> : null} */}
+        {/* <PrimaryButton title="Add an expense" icon="add" onPress={() => router.push({ pathname: '/new-expense', params: { groupId: String(group.groupId) } })} /> */}
 
-        <View style={styles.summaryCard}>
-          <AppText variant="small" color={Palette.muted}>Your total</AppText>
-          <View style={styles.summaryRow}>
-            <View style={styles.summaryText}>
-              <AppText variant="caption" color={Palette.muted}>{balanceDirection}</AppText>
-              <Money amount={balanceAmount} variant="display" color={balance.net > 0 ? Palette.ink : Palette.green} />
-            </View>
-            <View style={[styles.badge, balance.net > 0 ? styles.badgeDebt : styles.badgeCredit]}>
-              <AppText variant="small" color={balance.net > 0 ? Palette.ink : Palette.green}>{balance.net > 0 ? 'Debt' : balance.net < 0 ? 'Receivable' : 'Even'}</AppText>
-            </View>
-          </View>
-          <AppText variant="caption" color={Palette.muted}>
-            {balance.net > 0 ? `You need to pay ${balance.youOwe - balance.owedToYou} in total.` : balance.net < 0 ? `You are owed ${Math.abs(balance.net)} in total.` : 'Your balance is fully settled for this group.'}
-          </AppText>
-        </View>
+        <SettleUpSection toPay={toPay} toReceive={toReceive} payingId={payingId} onPay={(id) => void markPaid(id)} />
 
         {message ? <Notice message={message} kind={isError ? 'error' : 'success'} /> : null}
 
         <View style={styles.sectionHead}>
-          <AppText variant="section">Expenses</AppText>
+          <AppText variant="body">Expenses</AppText>
           <AppText variant="caption" color={Palette.muted}>{expenses.length}</AppText>
         </View>
 
@@ -124,20 +91,24 @@ export function GroupDetailsScreen({ groupId }: { groupId: string }) {
         {expenseGroups.length ? expenseGroups.map((dateGroup) => (
           <View key={dateGroup.dateKey} style={styles.expenseDateGroup}>
             <AppText variant="section" style={styles.dateHeading}>{dateGroup.label}</AppText>
-            {dateGroup.expenses.map((expense) => (
-              <Pressable key={expense.expenseId} accessibilityRole="button" onPress={() => router.push({ pathname: '/expense/[expenseId]', params: { expenseId: String(expense.expenseId) } })} style={({ pressed }) => [styles.expenseRow, pressed && styles.pressed]}>
-                <View style={styles.expenseIcon}><AppIcon name="add" color={Palette.orangeDark} size={18} /></View>
-                <View style={styles.expenseText}>
-                  <AppText variant="body" style={styles.expenseTitle}>{expense.description || 'Group expense'}</AppText>
-                </View>
-                <Money amount={expense.amount} variant="small" color={expense.paidBy === userId ? Palette.ink : Palette.orangeDark} />
-                <AppIcon name="chevron" color={Palette.muted} size={18} />
-              </Pressable>
-            ))}
+            {dateGroup.expenses.map((expense) => {
+              const payerId = typeof expense.paidBy === 'number' ? expense.paidBy : expense.paidBy.userId;
+              return (
+                <Pressable key={expense.expenseId} accessibilityRole="button" onPress={() => router.push({ pathname: '/expense/[expenseId]', params: { expenseId: String(expense.expenseId) } })} style={({ pressed }) => [styles.expenseRow, pressed && styles.pressed]}>
+                  <View style={styles.expenseIcon}><AppIcon name="add" color={Palette.orangeDark} size={18} /></View>
+                  <View style={styles.expenseText}>
+                    <AppText variant="small" style={styles.expenseTitle}>{expense.description || 'Group expense'}</AppText>
+                    <AppText variant="caption" color={Palette.muted}>{payerId === userId ? 'You paid' : `${expense.paidBy.name} paid`}</AppText>
+                  </View>
+                  <Money amount={expense.amount} variant="small" color={payerId === userId ? Palette.green : Palette.orangeDark} />
+                  <AppIcon name="chevron" color={Palette.muted} size={18} />
+                </Pressable>
+              );
+            })}
           </View>
         )) : <View style={styles.emptyExpenses}><AppText variant="small" color={Palette.muted}>No expenses yet. Add the first one when your group is ready.</AppText></View>}
 
-        <SecondaryButton title="Refresh group" onPress={() => void loadGroup(true)} />
+        <IconButton name="refresh" accessibilityLabel="Refresh list" onPress={() => void loadGroup(true)} />
       </ScrollView>
       <Modal
         visible={isMemberModalVisible}

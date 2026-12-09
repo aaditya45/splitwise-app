@@ -9,11 +9,15 @@ const iconNames = {
   settlements: { ios: 'arrow.left.arrow.right', android: 'sync_alt' },
   account: { ios: 'person.crop.circle', android: 'account_circle' },
   add: { ios: 'plus', android: 'add' },
+  ai: { ios: 'sparkles', android: 'auto_awesome' },
+  send: { ios: 'arrow.up', android: 'send' },
+  delete: { ios: 'trash', android: 'delete' },
   addUser: { ios: 'person.badge.plus', android: 'person_add' },
   back: { ios: 'chevron.left', android: 'arrow_back' },
   chevron: { ios: 'chevron.right', android: 'chevron_right' },
   search: { ios: 'magnifyingglass', android: 'search' },
   close: { ios: 'xmark', android: 'close' },
+  refresh: { ios: 'arrow.clockwise', android: 'refresh' },
 } as const;
 
 export type IconName = keyof typeof iconNames;
